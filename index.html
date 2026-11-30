@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lịch của Ni">
+<meta name="theme-color" content="#e8455d">
+<title>Lịch của Ni</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --red:#e8455d; --red2:#ff7a59; --bg:#fff6f3; --card:#ffffff; --ink:#2b2230; --muted:#8a7f8f;
+  --line:#f1e2de; --sun:#e8455d; --blue:#3b6cf6; --green:#18a957; --yellow:#ffb020;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 12px;box-shadow:0 2px 10px rgba(232,69,93,.25)}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.htitle{font-size:22px;font-weight:800;letter-spacing:.2px}
+.hsub{font-size:13px;opacity:.92;margin-top:2px}
+.navbtn{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.2);font-size:20px;font-weight:700;color:#fff}
+.todaybtn{padding:8px 12px;border-radius:12px;background:#fff;color:var(--red);font-weight:700;font-size:14px}
+main{padding:12px}
+/* Year view */
+.ygrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.ygrid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.ygrid{grid-template-columns:repeat(4,1fr)}}
+.mini{background:var(--card);border-radius:14px;padding:8px 6px 6px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.mini h3{margin:0 0 4px 4px;font-size:15px;color:var(--red);font-weight:800}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.mgrid .wd{font-size:9px;color:var(--muted);font-weight:700;padding-bottom:2px}
+.mgrid .d{font-size:11px;height:20px;line-height:18px;position:relative;border-radius:6px}
+.mgrid .d.sun{color:var(--sun)}
+.mgrid .d.today{background:var(--red);color:#fff;font-weight:800}
+.mgrid .d.has::after{content:"";position:absolute;left:50%;bottom:0;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--blue)}
+.mgrid .d.today.has::after{background:#fff}
+/* Month view */
+.mhead{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.mhead div:last-child{color:var(--sun)}
+.mbig{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cell{background:var(--card);border-radius:10px;min-height:62px;padding:4px 3px;text-align:left;position:relative;display:flex;flex-direction:column;overflow:hidden;border:2px solid transparent}
+.cell.other{opacity:.35}
+.cell .sd{font-size:16px;font-weight:700}
+.cell.sun .sd{color:var(--sun)}
+.cell .ld{font-size:10px;color:var(--muted);position:absolute;right:4px;top:5px}
+.cell .ld.m1{color:var(--red);font-weight:700}
+.cell.today{border-color:var(--red)}
+.cell.today .sd{color:var(--red)}
+.cell.sel{background:#ffe9e4}
+.cell .evs{margin-top:2px;display:flex;flex-direction:column;gap:2px}
+.cell .ev{font-size:9.5px;line-height:13px;padding:0 3px;border-radius:4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .more{font-size:9px;color:var(--muted)}
+/* Day panel */
+.daypanel{margin-top:12px;background:var(--card);border-radius:16px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.dptitle{font-weight:800;font-size:17px}
+.dplunar{font-size:13px;color:var(--muted);margin-top:2px}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.item{display:flex;gap:10px;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%}
+.item .bar{width:5px;border-radius:4px;flex:none}
+.item .tm{font-weight:800;font-size:15px;min-width:48px}
+.item .body{flex:1;min-width:0}
+.item .t{font-weight:700;font-size:15px;word-break:break-word}
+.item .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.item .note{font-size:13px;color:#5b5060;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.empty{color:var(--muted);text-align:center;padding:18px 6px;font-size:14px}
+.addbtn{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;background:#ffe9e4;color:var(--red);font-weight:800}
+.fab{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;
+  background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;font-size:32px;line-height:58px;text-align:center;box-shadow:0 6px 18px rgba(232,69,93,.45);z-index:6}
+/* Tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;
+  padding-bottom:env(safe-area-inset-bottom);z-index:7}
+nav.tabs button{flex:1;padding:8px 0 9px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:21px;line-height:24px}
+nav.tabs button.on{color:var(--red);font-weight:800}
+/* Sheet / modal */
+.overlay{position:fixed;inset:0;background:rgba(30,15,25,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:14px 14px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sheethead h2{margin:0;font-size:19px}
+.x{font-size:15px;color:var(--red);font-weight:700;padding:6px 4px}
+.field{background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:10px;border:1px solid var(--line)}
+.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.field input,.field textarea,.field select{width:100%;border:0;outline:0;background:transparent;font-size:16px;padding:2px 0}
+.field textarea{min-height:80px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.colors button.on{box-shadow:0 0 0 3px var(--ink)}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:16px;margin-top:8px}
+.btn.pri{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.del{background:#fff;color:var(--red);border:1px solid #f5c4cc}
+.recbtn{width:100%;padding:13px;border-radius:12px;background:#ffe9e4;color:var(--red);font-weight:800;font-size:16px}
+.recbtn.on{background:var(--red);color:#fff;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.75}}
+.recplay{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.recplay .dur{font-weight:700;color:var(--ink);font-size:14px}
+.vbadge{display:inline-block;background:#ffe9e4;color:var(--red);border-radius:8px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+.inline{display:flex;gap:8px;align-items:center}
+.inline select{flex:1}
+.prev{padding:6px 10px;border-radius:10px;background:#ffe9e4;color:var(--red);font-weight:700;font-size:13px;white-space:nowrap}
+.lunarhint{font-size:12px;color:var(--red);margin-top:4px}
+/* Alarm */
+.alarm{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(232,69,93,.92);padding:24px}
+.alarm.show{display:flex}
+.alarmbox{background:#fff;border-radius:24px;padding:22px;width:100%;max-width:420px;text-align:center}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.02)}}
+.alarmbox .bell{font-size:54px;animation:ring .5s infinite alternate}
+@keyframes ring{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.alarmbox h2{margin:8px 0 4px;font-size:22px;word-break:break-word}
+.alarmbox .when{color:var(--muted);font-size:14px}
+.alarmbox .anote{margin-top:10px;font-size:15px;white-space:pre-wrap;text-align:left;background:var(--bg);padding:10px;border-radius:12px;word-break:break-word}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2230;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;display:none;max-width:90%;text-align:center}
+.banner{background:#fff3cd;border:1px solid #ffe08a;color:#6b5300;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.banner button{margin-left:auto;background:#ffb020;color:#fff;padding:6px 10px;border-radius:10px;font-weight:700;font-size:13px;white-space:nowrap}
+.section{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.section h3{margin:0 0 6px;font-size:16px}
+.grouphead{font-weight:800;color:var(--red);margin:14px 2px 6px;font-size:14px}
+.search{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:16px;outline:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <button class="navbtn" id="prevBtn" aria-label="Trước">‹</button>
+    <div style="text-align:center;flex:1">
+      <div class="htitle" id="hTitle">Lịch</div>
+      <div class="hsub" id="hSub"></div>
+    </div>
+    <button class="navbtn" id="nextBtn" aria-label="Sau">›</button>
+  </div>
+  <div class="hrow" style="margin-top:8px;justify-content:center">
+    <button class="todaybtn" id="todayBtn">Hôm nay</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<button class="fab" id="fab" aria-label="Thêm sự kiện">+</button>
+
+<nav class="tabs">
+  <button data-tab="year"><span class="ic">🗓️</span>Năm</button>
+  <button data-tab="month" class="on"><span class="ic">📅</span>Tháng</button>
+  <button data-tab="upcoming"><span class="ic">⏰</span>Sắp tới</button>
+  <button data-tab="settings"><span class="ic">⚙️</span>Cài đặt</button>
+</nav>
+
+<!-- Event form -->
+<div class="overlay" id="formOv">
+  <div class="sheet">
+    <div class="sheethead">
+      <button class="x" id="formCancel">Huỷ</button>
+      <h2 id="formTitle">Sự kiện mới</h2>
+      <button class="x" id="formSaveTop">Lưu</button>
+    </div>
+    <div class="field"><label>Tên sự kiện</label><input id="fTitle" placeholder="Ví dụ: Họp nhà cung cấp" maxlength="120"></div>
+    <div class="row2">
+      <div class="field"><label>Ngày</label><input id="fDate" type="date"></div>
+      <div class="field"><label>Giờ</label><input id="fTime" type="time"></div>
+    </div>
+    <div class="lunarhint" id="fLunar" style="margin:-4px 4px 10px"></div>
+    <div class="field"><label>Lặp lại</label>
+      <select id="fRepeat">
+        <option value="none">Không lặp</option>
+        <option value="daily">Hằng ngày</option>
+        <option value="weekly">Hằng tuần</option>
+        <option value="monthly">Hằng tháng (dương lịch)</option>
+        <option value="yearly">Hằng năm (dương lịch)</option>
+        <option value="lmonthly">Hằng tháng (âm lịch) – ví dụ mùng 1, rằm</option>
+        <option value="lyearly">Hằng năm (âm lịch) – ví dụ đám giỗ</option>
+      </select>
+    </div>
+    <div class="field"><label>Nhắc trước</label>
+      <select id="fRemind">
+        <option value="-1">Không nhắc</option>
+        <option value="0">Đúng giờ</option>
+        <option value="5">Trước 5 phút</option>
+        <option value="10">Trước 10 phút</option>
+        <option value="15">Trước 15 phút</option>
+        <option value="30">Trước 30 phút</option>
+        <option value="60">Trước 1 giờ</option>
+        <option value="120">Trước 2 giờ</option>
+        <option value="1440">Trước 1 ngày</option>
+        <option value="2880">Trước 2 ngày</option>
+      </select>
+    </div>
+    <div class="field"><label>Âm thanh nhắc nhở</label>
+      <div class="inline">
+        <select id="fSound"></select>
+        <button class="prev" id="fSoundPrev">▶ Nghe thử</button>
+      </div>
+    </div>
+    <div class="field"><label>Màu</label><div class="colors" id="fColors"></div></div>
+    <div class="field"><label>Ghi chú</label><textarea id="fNote" placeholder="Ghi chú thêm…"></textarea></div>
+    <div class="field"><label>Ghi âm giọng nói</label>
+      <button class="recbtn" id="recBtn">🎙️ Bấm để ghi âm</button>
+      <div class="recplay" id="recPlay" style="display:none">
+        <button class="prev" id="vPlay">▶ Nghe lại</button><span class="dur" id="vDur"></span>
+        <button class="prev" id="vDel" style="margin-left:auto">🗑 Xoá ghi âm</button>
+      </div>
+      <p class="small" id="recMsg" style="margin:6px 0 0"></p>
+    </div>
+    <button class="btn pri" id="formSave">Lưu sự kiện</button>
+    <button class="btn blue" id="formIcs" style="display:none">📲 Thêm vào Lịch iPhone (máy tự reo cả khi tắt app)</button>
+    <a class="btn sec" id="formGcal" style="display:none;text-align:center;text-decoration:none" target="_blank" rel="noopener">📅 Hoặc thêm vào Google Lịch</a>
+    <p class="small" id="formGcalNote" style="display:none;margin:6px 4px 0"></p>
+    <button class="btn del" id="formDel" style="display:none">Xoá sự kiện</button>
+  </div>
+</div>
+
+<!-- Alarm -->
+<div class="alarm" id="alarm">
+  <div class="alarmbox">
+    <div class="bell">🔔</div>
+    <h2 id="aTitle"></h2>
+    <div class="when" id="aWhen"></div>
+    <div class="anote" id="aNote" style="display:none"></div>
+    <button class="btn blue" id="aVoice" style="display:none">▶ Nghe ghi âm</button>
+    <button class="btn pri" id="aStop">Tắt nhắc</button>
+    <button class="btn sec" id="aSnooze">Nhắc lại sau 5 phút</button>
+  </div>
+</div>
+
+<div class="overlay" id="cfOv" style="align-items:center;padding:24px">
+  <div class="sheet" style="border-radius:22px;max-width:380px;text-align:center">
+    <h2 id="cfMsg" style="font-size:17px;margin:6px 0 12px"></h2>
+    <button class="btn del" id="cfYes">Xoá</button>
+    <button class="btn sec" id="cfNo">Không xoá</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+
+<script>
+"use strict";
+/* ================= LỊCH ÂM (thuật toán Hồ Ngọc Đức, múi giờ +7) ================= */
+const TZ = 7, PI = Math.PI, INT = Math.floor;
+function jdFromDate(dd, mm, yy){
+  const a = INT((14-mm)/12), y = yy+4800-a, m = mm+12*a-3;
+  let jd = dd + INT((153*m+2)/5) + 365*y + INT(y/4) - INT(y/100) + INT(y/400) - 32045;
+  if (jd < 2299161) jd = dd + INT((153*m+2)/5) + 365*y + INT(y/4) - 32083;
+  return jd;
+}
+function jdToDate(jd){
+  let a,b,c;
+  if (jd > 2299160){ a = jd+32044; b = INT((4*a+3)/146097); c = a - INT((b*146097)/4); }
+  else { b = 0; c = jd+32082; }
+  const d = INT((4*c+3)/1461), e = c - INT((1461*d)/4), m = INT((5*e+2)/153);
+  return [e - INT((153*m+2)/5) + 1, m + 3 - 12*INT(m/10), b*100 + d - 4800 + INT(m/10)];
+}
+function getNewMoonDay(k){
+  const T = k/1236.85, T2 = T*T, T3 = T2*T, dr = PI/180;
+  let Jd1 = 2415020.75933 + 29.53058868*k + 0.0001178*T2 - 0.000000155*T3;
+  Jd1 += 0.00033*Math.sin((166.56 + 132.87*T - 0.009173*T2)*dr);
+  const M = 359.2242 + 29.10535608*k - 0.0000333*T2 - 0.00000347*T3;
+  const Mpr = 306.0253 + 385.81691806*k + 0.0107306*T2 + 0.00001236*T3;
+  const F = 21.2964 + 390.67050646*k - 0.0016528*T2 - 0.00000239*T3;
+  let C1 = (0.1734 - 0.000393*T)*Math.sin(M*dr) + 0.0021*Math.sin(2*dr*M);
+  C1 = C1 - 0.4068*Math.sin(Mpr*dr) + 0.0161*Math.sin(dr*2*Mpr);
+  C1 = C1 - 0.0004*Math.sin(dr*3*Mpr);
+  C1 = C1 + 0.0104*Math.sin(dr*2*F) - 0.0051*Math.sin(dr*(M+Mpr));
+  C1 = C1 - 0.0074*Math.sin(dr*(M-Mpr)) + 0.0004*Math.sin(dr*(2*F+M));
+  C1 = C1 - 0.0004*Math.sin(dr*(2*F-M)) - 0.0006*Math.sin(dr*(2*F+Mpr));
+  C1 = C1 + 0.0010*Math.sin(dr*(2*F-Mpr)) + 0.0005*Math.sin(dr*(2*Mpr+M));
+  let deltat;
+  if (T < -11) deltat = 0.001 + 0.000839*T + 0.0002261*T2 - 0.00000845*T3 - 0.000000081*T*T3;
+  else deltat = -0.000278 + 0.000265*T + 0.000262*T2;
+  return INT(Jd1 + C1 - deltat + 0.5 + TZ/24);
+}
+function getSunLongitude(jdn){
+  const T = (jdn - 2451545.5 - TZ/24)/36525, T2 = T*T, dr = PI/180;
+  const M = 357.52910 + 35999.05030*T - 0.0001559*T2 - 0.00000048*T*T2;
+  const L0 = 280.46645 + 36000.76983*T + 0.0003032*T2;
+  let DL = (1.914600 - 0.004817*T - 0.000014*T2)*Math.sin(dr*M);
+  DL += (0.019993 - 0.000101*T)*Math.sin(dr*2*M) + 0.000290*Math.sin(dr*3*M);
+  let L = (L0 + DL)*dr;
+  L = L - PI*2*INT(L/(PI*2));
+  return INT(L/PI*6);
+}
+const _m11 = {};
+function getLunarMonth11(yy){
+  if (_m11[yy] !== undefined) return _m11[yy];
+  const off = jdFromDate(31,12,yy) - 2415021;
+  const k = INT(off/29.530588853);
+  let nm = getNewMoonDay(k);
+  if (getSunLongitude(nm) >= 9) nm = getNewMoonDay(k-1);
+  return (_m11[yy] = nm);
+}
+function getLeapMonthOffset(a11){
+  const k = INT((a11 - 2415021.076998695)/29.530588853 + 0.5);
+  let last, i = 1, arc = getSunLongitude(getNewMoonDay(k+i));
+  do { last = arc; i++; arc = getSunLongitude(getNewMoonDay(k+i)); } while (arc !== last && i < 14);
+  return i-1;
+}
+const _lc = {};
+function solar2lunar(dd, mm, yy){
+  const key = yy*10000+mm*100+dd;
+  if (_lc[key]) return _lc[key];
+  const dayNumber = jdFromDate(dd,mm,yy);
+  const k = INT((dayNumber - 2415021.076998695)/29.530588853);
+  let monthStart = getNewMoonDay(k+1);
+  if (monthStart > dayNumber) monthStart = getNewMoonDay(k);
+  let a11 = getLunarMonth11(yy), b11 = a11, lunarYear;
+  if (a11 >= monthStart){ lunarYear = yy; a11 = getLunarMonth11(yy-1); }
+  else { lunarYear = yy+1; b11 = getLunarMonth11(yy+1); }
+  const lunarDay = dayNumber - monthStart + 1;
+  const diff = INT((monthStart - a11)/29);
+  let lunarLeap = 0, lunarMonth = diff + 11;
+  if (b11 - a11 > 365){
+    const leapMonthDiff = getLeapMonthOffset(a11);
+    if (diff >= leapMonthDiff){ lunarMonth = diff + 10; if (diff === leapMonthDiff) lunarLeap = 1; }
+  }
+  if (lunarMonth > 12) lunarMonth -= 12;
+  if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+  return (_lc[key] = {day:lunarDay, month:lunarMonth, year:lunarYear, leap:lunarLeap});
+}
+function lunar2solar(lDay, lMonth, lYear, lLeap){
+  let a11, b11;
+  if (lMonth < 11){ a11 = getLunarMonth11(lYear-1); b11 = getLunarMonth11(lYear); }
+  else { a11 = getLunarMonth11(lYear); b11 = getLunarMonth11(lYear+1); }
+  let off = lMonth - 11; if (off < 0) off += 12;
+  if (b11 - a11 > 365){
+    const leapOff = getLeapMonthOffset(a11);
+    let leapMonth = leapOff - 2; if (leapMonth < 0) leapMonth += 12;
+    if (lLeap && lMonth !== leapMonth) return null;
+    else if (lLeap || off >= leapOff) off += 1;
+  }
+  const k = INT(0.5 + (a11 - 2415021.076998695)/29.530588853);
+  const monthStart = getNewMoonDay(k+off);
+  return jdToDate(monthStart + lDay - 1);
+}
+const CAN = ["Giáp","Ất","Bính","Đinh","Mậu","Kỷ","Canh","Tân","Nhâm","Quý"];
+const CHI = ["Tý","Sửu","Dần","Mão","Thìn","Tỵ","Ngọ","Mùi","Thân","Dậu","Tuất","Hợi"];
+function canChiYear(y){ return CAN[(y+6)%10] + " " + CHI[(y+8)%12]; }
+
+/* ================= TIỆN ÍCH NGÀY ================= */
+const pad = n => String(n).padStart(2,"0");
+const ymd = (y,m,d) => y + "-" + pad(m) + "-" + pad(d);
+function parseYmd(s){ const [y,m,d] = s.split("-").map(Number); return {y,m,d}; }
+function dateOf(s){ const p = parseYmd(s); return new Date(p.y, p.m-1, p.d); }
+function strOf(dt){ return ymd(dt.getFullYear(), dt.getMonth()+1, dt.getDate()); }
+function addDays(s, n){ const dt = dateOf(s); dt.setDate(dt.getDate()+n); return strOf(dt); }
+function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+function todayStr(){ return strOf(new Date()); }
+const WD_FULL = ["Chủ nhật","Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy"];
+const WD_SHORT = ["T2","T3","T4","T5","T6","T7","CN"];
+function lunarOfStr(s){ const p = parseYmd(s); return solar2lunar(p.d, p.m, p.y); }
+function lunarText(l){ return l.day + "/" + l.month + (l.leap ? " nhuận" : "") + " âm lịch, năm " + canChiYear(l.year); }
+function prettyDate(s){ const dt = dateOf(s); return WD_FULL[dt.getDay()] + ", " + dt.getDate() + "/" + (dt.getMonth()+1) + "/" + dt.getFullYear(); }
+
+/* ================= LƯU TRỮ ================= */
+const KEY = "lichcuani_v1";
+let memStore = null;
+function load(){
+  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch(e){}
+  return memStore || {events:[], fired:{}, settings:{defaultSound:"ringmoc", defaultRemind:"15"}};
+}
+function save(changed){
+  memStore = DB;
+  if (changed){ DB.updatedAt = Date.now(); pushCloud(); }
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; } catch(e){ return !!CLOUD; }
+}
+/* ======= Đồng bộ đám mây: dữ liệu riêng của Ni, mở trên iPhone hay Mac đều thấy ======= */
+let CLOUD = null, pushing = false, pushAgain = false;
+function cloudBody(){ return { events: DB.events, settings: DB.settings, updatedAt: DB.updatedAt || 0 }; }
+async function pushCloud(){
+  if (!CLOUD) return;
+  if (pushing){ pushAgain = true; return; }
+  pushing = true;
+  try { await CLOUD.set(cloudBody()); }
+  catch(e){ if (e && e.code === "unavailable"){ await new Promise(r => setTimeout(r, 800 + Math.random()*800)); try { await CLOUD.set(cloudBody()); } catch(_){} }
+            else if (e && e.code === "quota_exceeded") toast("Bộ nhớ đám mây đã đầy"); }
+  pushing = false;
+  if (pushAgain){ pushAgain = false; pushCloud(); }
+}
+function applyRemote(d){
+  if (!d || !Array.isArray(d.events)) return false;
+  if ((d.updatedAt || 0) <= (DB.updatedAt || 0)) return false;
+  DB.events = d.events.filter(ev => ev && ev.id && ev.title && /^\d{4}-\d{2}-\d{2}$/.test(ev.date)).map(normalize);
+  if (d.settings && typeof d.settings === "object"){ DB.settings = Object.assign({defaultSound:"ringmoc", defaultRemind:"15"}, d.settings); DB.settings.defaultSound = soundKey(DB.settings.defaultSound); }
+  DB.updatedAt = d.updatedAt;
+  Object.values(DB.events).forEach(markPast);
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch(e){}
+  return true;
+}
+async function initCloud(){
+  if (!window.claude || typeof window.claude.use !== "function") return;
+  try { DL = await window.claude.use("downloads"); } catch(e){ DL = null; }
+  let db = null, user = null;
+  try { [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]); } catch(e){ return; }
+  if (!db || !user) return;
+  let uid = null; try { uid = await user.id(); } catch(e){}
+  if (!uid) return;
+  let ref; try { ref = db.doc("data/users/" + uid + "/lich"); } catch(e){ return; }
+  try {
+    const snap = await ref.get();
+    CLOUD = ref;
+    if (snap.exists){
+      const d = snap.data();
+      if (!applyRemote(d) && (DB.updatedAt || 0) > (d.updatedAt || 0)) pushCloud();
+    } else if (DB.events.length){ DB.updatedAt = DB.updatedAt || Date.now(); pushCloud(); }
+    ref.onSnapshot(sn => { if (sn.exists && !sn.metadata.hasPendingWrites && applyRemote(sn.data())) render(); }, () => {});
+    render();
+  } catch(e){ CLOUD = null; if (state.tab === "settings") render(); }
+}
+let DB = load();
+if (!Array.isArray(DB.events)) DB.events = [];
+if (!DB.fired || typeof DB.fired !== "object") DB.fired = {};
+if (!DB.settings) DB.settings = {defaultSound:"ringmoc", defaultRemind:"15"};
+
+/* ================= LẶP LẠI / TÍNH SỰ KIỆN THEO NGÀY ================= */
+function occursOn(ev, s){
+  if (s < ev.date) return false;
+  if (ev.repeat === "none" || !ev.repeat) return s === ev.date;
+  const a = parseYmd(ev.date), b = parseYmd(s);
+  switch (ev.repeat){
+    case "daily": return true;
+    case "weekly": return dateOf(s).getDay() === dateOf(ev.date).getDay();
+    case "monthly": { const want = Math.min(a.d, daysInMonth(b.y,b.m)); return b.d === want; }
+    case "yearly": {
+      if (b.m !== a.m) return false;
+      const want = Math.min(a.d, daysInMonth(b.y,b.m)); return b.d === want;
+    }
+    case "lmonthly": case "lyearly": {
+      const la = lunarOfStr(ev.date), lb = lunarOfStr(s);
+      if (ev.repeat === "lyearly" && (lb.month !== la.month || lb.leap)) return false;
+      if (lb.day === la.day) return true;
+      // tháng thiếu (29 ngày) mà sự kiện ngày 30 -> nhắc ngày 29
+      if (la.day === 30 && lb.day === 29){ const nx = lunarOfStr(addDays(s,1)); return nx.day === 1; }
+      return false;
+    }
+  }
+  return false;
+}
+function eventsOn(s){
+  return DB.events.filter(ev => occursOn(ev, s)).sort((x,y) => (x.time||"99:99").localeCompare(y.time||"99:99"));
+}
+
+/* ================= ÂM THANH: 3 nhạc chuông (tạo ngay trên máy, không cần mạng) ================= */
+// Nhạc chuông kiểu điện thoại – giai điệu tự sáng tác.
+function ringScene(rc, sr){
+  const TAU = Math.PI*2, N = Math.floor(rc.dur*sr), out = new Float32Array(N);
+  const nf = m => 440*Math.pow(2,(m-69)/12);
+  const voices = {
+    // mộc cầm (marimba): tiếng gỗ tròn, tắt nhanh
+    moc: (s0, f, a) => { const n = Math.floor(1.2*sr);
+      for (let i = 0; i < n && s0+i < N; i++){ const t = i/sr;
+        const v = Math.exp(-t*7)*Math.sin(TAU*f*t) + 0.35*Math.exp(-t*22)*Math.sin(TAU*f*3.93*t) + 0.12*Math.exp(-t*45)*Math.sin(TAU*f*9.2*t)
+                + (t < 0.004 ? 0.3*Math.sin(TAU*f*12*t)*(1-t/0.004) : 0);
+        out[s0+i] += a*Math.min(1,t/0.0015)*v; } },
+    // chuông thuỷ tinh: lấp lánh, ngân hơn
+    tinh: (s0, f, a) => { const n = Math.floor(1.8*sr);
+      for (let i = 0; i < n && s0+i < N; i++){ const t = i/sr;
+        const v = Math.exp(-t*3.2)*Math.sin(TAU*f*t) + 0.5*Math.exp(-t*6)*Math.sin(TAU*f*2.0*t+0.3) + 0.25*Math.exp(-t*9)*Math.sin(TAU*f*3.0*t) + 0.12*Math.exp(-t*14)*Math.sin(TAU*f*4.16*t);
+        out[s0+i] += a*Math.min(1,t/0.002)*v; } },
+    // điện tử: tiếng "píng" sáng có độ vang nhẹ
+    ping: (s0, f, a) => { const n = Math.floor(0.6*sr); let ph = 0;
+      for (let i = 0; i < n && s0+i < N; i++){ const t = i/sr; ph += TAU*f/sr;
+        const tri = 2/Math.PI*Math.asin(Math.sin(ph)), sq = Math.sin(ph) + Math.sin(3*ph)/3*Math.exp(-t*30);
+        out[s0+i] += a*Math.min(1,t/0.002)*Math.exp(-t*9)*(0.7*tri + 0.3*sq); } },
+    // nền trầm nhẹ
+    bass: (s0, f, a) => { const n = Math.floor(0.5*sr);
+      for (let i = 0; i < n && s0+i < N; i++){ const t = i/sr; out[s0+i] += a*Math.min(1,t/0.005)*Math.exp(-t*6)*Math.sin(TAU*f*t); } }
+  };
+  const beat = 60/rc.bpm;
+  for (let rep = 0; rep < rc.repeat; rep++){
+    const off = rep*rc.loopBeats*beat + 0.05;
+    rc.notes.forEach(([b, m, v, a]) => voices[v](Math.floor((off + b*beat)*sr), nf(m), a));
+  }
+  // vang ngắn cho sáng tiếng
+  const taps = [[0.061,0.22],[0.097,0.15],[0.149,0.08]];
+  for (let i = N-1; i >= 0; i--){ let v = out[i]; taps.forEach(([d,g]) => { const j = i - Math.floor(d*sr); if (j >= 0) v += out[j]*g; }); out[i] = v; }
+  let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(out[i]));
+  const fo = Math.floor(0.4*sr);
+  for (let i = 0; i < N; i++){ out[i] *= rc.level/(pk||1); if (i > N-fo) out[i] *= (N-i)/fo; }
+  return out;
+}
+// [phách, nốt MIDI, giọng, độ to]  — 72 = Đô 5
+const RING = {
+  // 1. "Nhịp gỗ": mộc cầm gõ nhảy nhót
+  ringmoc: { bpm: 140, loopBeats: 8, repeat: 3, dur: 10.6, level: 0.85, notes: [
+    [0,76,"moc",.9],[0.5,79,"moc",.7],[1,84,"moc",.9],[1.5,79,"moc",.6],[2,81,"moc",.9],[2.5,77,"moc",.6],[3,74,"moc",.8],
+    [4,76,"moc",.9],[4.5,79,"moc",.7],[5,83,"moc",.9],[5.5,84,"moc",.8],[6,79,"moc",.7],[6.75,79,"moc",.5],[7,72,"moc",.8],
+    [0,48,"bass",.35],[2,53,"bass",.35],[4,55,"bass",.35],[6,48,"bass",.35] ] },
+  // 2. "Lấp lánh": chuông thuỷ tinh đi lên rồi toả xuống
+  ringtinh: { bpm: 112, loopBeats: 8, repeat: 2, dur: 9.4, level: 0.85, notes: [
+    [0,78,"tinh",.8],[0.5,85,"tinh",.55],[1,81,"tinh",.7],[1.5,85,"tinh",.5],[2,76,"tinh",.75],[2.5,83,"tinh",.5],[3,80,"tinh",.65],[3.5,83,"tinh",.45],
+    [4,73,"tinh",.75],[4.5,80,"tinh",.5],[5,76,"tinh",.65],[5.5,81,"tinh",.55],[6,85,"tinh",.8],[7,88,"tinh",.6],
+    [0,54,"bass",.25],[4,49,"bass",.25] ] },
+  // 3. "Gọi nhanh": tiếng píng điện tử dồn dập, rõ ràng
+  ringping: { bpm: 150, loopBeats: 4, repeat: 5, dur: 8.3, level: 0.85, notes: [
+    [0,84,"ping",.9],[0.25,79,"ping",.6],[0.5,84,"ping",.9],[0.75,79,"ping",.6],[1,88,"ping",.9],[1.5,86,"ping",.7],
+    [2,84,"ping",.9],[2.25,79,"ping",.6],[2.5,84,"ping",.9],[2.75,79,"ping",.6],[3,91,"ping",.8] ] }
+};
+
+const SOUNDS = {
+  ringmoc:  {name:"🪵 Nhịp gỗ"},
+  ringtinh: {name:"✨ Lấp lánh"},
+  ringping: {name:"📣 Gọi nhanh"}
+};
+const DEFAULT_SOUND = "ringmoc";
+const soundKey = k => SOUNDS[k] ? k : DEFAULT_SOUND;
+let AC = null;
+function ctx(){
+  try {
+    if (!AC){ const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === "suspended") AC.resume();
+    return AC;
+  } catch(e){ return null; }
+}
+const _bufs = {};
+function getBuf(key){
+  const c = ctx(); if (!c) return null; key = soundKey(key);
+  const id = key + "@" + c.sampleRate; if (_bufs[id]) return _bufs[id];
+  try { const d = ringScene(RING[key], c.sampleRate), b = c.createBuffer(1, d.length, c.sampleRate);
+    b.getChannelData(0).set(d); return (_bufs[id] = b); } catch(e){ return null; }
+}
+let curSrc = null, curKey = null;
+function stopSound(){ if (curSrc){ try { curSrc.stop(); } catch(e){} curSrc = null; curKey = null; } }
+function playSound(key, loop){
+  const c = ctx(); if (!c) return; stopSound();
+  const b = getBuf(key); if (!b) return;
+  const s = c.createBufferSource(); s.buffer = b; s.loop = !!loop; s.connect(c.destination);
+  s.onended = () => { if (curSrc === s){ curSrc = null; curKey = null; } };
+  s.start(c.currentTime + 0.02); curSrc = s; curKey = soundKey(key);
+}
+function playOnce(key){ playSound(key, false); }
+// nút Nghe thử: bấm lần nữa thì tắt
+function togglePreview(key){ if (curSrc && curKey === soundKey(key) && !curSrc.loop) stopSound(); else playOnce(key); }
+function startLoop(key){
+  playSound(key, true);
+  try { if (navigator.vibrate) navigator.vibrate([400,200,400]); } catch(e){}
+}
+function stopLoop(){ stopSound(); }
+// dữ liệu cũ dùng tiếng đã bỏ -> chuyển sang chuông mặc định
+DB.settings.defaultSound = soundKey(DB.settings.defaultSound);
+DB.events.forEach(ev => { ev.sound = soundKey(ev.sound); });
+// iPhone chỉ cho phát âm khi người dùng đã chạm màn hình 1 lần
+let audioUnlocked = false;
+function unlockAudio(){
+  if (audioUnlocked) return;
+  const c = ctx(); if (!c) return;
+  try { const b = c.createBuffer(1,1,22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch(e){}
+  audioUnlocked = true; renderBanner();
+  setTimeout(() => Object.keys(SOUNDS).forEach(getBuf), 50); // tạo sẵn chuông để báo không bị trễ
+}
+document.addEventListener("touchend", unlockAudio, {passive:true});
+document.addEventListener("click", unlockAudio);
+
+/* ================= GIAO DIỆN CHÍNH ================= */
+const COLORS = ["#e8455d","#ff7a59","#ffb020","#18a957","#13a8a8","#3b6cf6","#8b5cf6","#ec4899"];
+const state = { tab:"month", y:0, m:0, sel: todayStr(), search:"" };
+{ const t = new Date(); state.y = t.getFullYear(); state.m = t.getMonth()+1; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const REPEAT_TXT = {none:"", daily:"Hằng ngày", weekly:"Hằng tuần", monthly:"Hằng tháng", yearly:"Hằng năm", lmonthly:"Hằng tháng âm lịch", lyearly:"Hằng năm âm lịch"};
+function remindTxt(r){ r = Number(r); if (r < 0) return "Không nhắc"; if (r === 0) return "Nhắc đúng giờ";
+  if (r < 60) return "Nhắc trước " + r + " phút"; if (r < 1440) return "Nhắc trước " + (r/60) + " giờ"; return "Nhắc trước " + (r/1440) + " ngày"; }
+
+function setTab(t){
+  state.tab = t;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  render(); window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+$("prevBtn").onclick = () => { if (state.tab === "year") state.y--; else { state.m--; if (state.m < 1){ state.m = 12; state.y--; } } render(); };
+$("nextBtn").onclick = () => { if (state.tab === "year") state.y++; else { state.m++; if (state.m > 12){ state.m = 1; state.y++; } } render(); };
+$("todayBtn").onclick = () => { const t = new Date(); state.y = t.getFullYear(); state.m = t.getMonth()+1; state.sel = todayStr(); if (state.tab!=="year") state.tab="month"; setTab(state.tab); };
+$("fab").onclick = () => openForm(null, state.sel);
+
+function header(){
+  const nav = state.tab === "year" || state.tab === "month";
+  $("prevBtn").style.visibility = $("nextBtn").style.visibility = nav ? "visible" : "hidden";
+  if (state.tab === "year"){ $("hTitle").textContent = "Năm " + state.y; $("hSub").textContent = "Năm " + canChiYear(state.y) + " (âm lịch)"; }
+  else if (state.tab === "month"){ $("hTitle").textContent = "Tháng " + state.m + " / " + state.y;
+    const l1 = solar2lunar(1,state.m,state.y), l2 = solar2lunar(daysInMonth(state.y,state.m),state.m,state.y);
+    $("hSub").textContent = "Âm lịch: tháng " + l1.month + (l1.leap?" nhuận":"") + (l1.month!==l2.month||l1.leap!==l2.leap ? " – " + l2.month + (l2.leap?" nhuận":"") : "") + " năm " + canChiYear(l2.year); }
+  else if (state.tab === "upcoming"){ $("hTitle").textContent = "Sắp tới"; $("hSub").textContent = "Sự kiện 60 ngày tới"; }
+  else { $("hTitle").textContent = "Cài đặt"; $("hSub").textContent = "Lịch của Ni"; }
+}
+
+function render(){
+  header();
+  $("fab").style.display = state.tab === "settings" ? "none" : "block";
+  const M = $("main");
+  if (state.tab === "year") M.innerHTML = bannerHtml() + yearHtml();
+  else if (state.tab === "month") M.innerHTML = bannerHtml() + monthHtml() + dayPanelHtml(state.sel);
+  else if (state.tab === "upcoming") M.innerHTML = bannerHtml() + upcomingHtml();
+  else M.innerHTML = settingsHtml();
+  bind();
+}
+function bannerHtml(){ return audioUnlocked ? "" : '<div class="banner" id="bnr">🔈 Chạm để bật âm thanh nhắc nhở<button id="bnrBtn">Bật</button></div>'; }
+function renderBanner(){ const b = $("bnr"); if (b && audioUnlocked) b.remove(); }
+
+function yearHtml(){
+  const t = todayStr(); let h = '<div class="ygrid">';
+  for (let m = 1; m <= 12; m++){
+    h += '<div class="mini" data-month="'+m+'"><h3>Tháng '+m+'</h3><div class="mgrid">';
+    WD_SHORT.forEach(w => h += '<div class="wd">'+w+'</div>');
+    const first = (new Date(state.y,m-1,1).getDay()+6)%7, n = daysInMonth(state.y,m);
+    for (let i = 0; i < first; i++) h += '<div></div>';
+    for (let d = 1; d <= n; d++){
+      const s = ymd(state.y,m,d), wd = (first+d-1)%7;
+      const cls = ["d"]; if (wd === 6) cls.push("sun"); if (s === t) cls.push("today"); if (eventsOn(s).length) cls.push("has");
+      h += '<div class="'+cls.join(" ")+'">'+d+'</div>';
+    }
+    h += '</div></div>';
+  }
+  return h + '</div><p class="small" style="text-align:center;margin-top:12px">Chấm xanh = ngày có sự kiện. Chạm vào một tháng để xem chi tiết.</p>';
+}
+
+function monthHtml(){
+  const t = todayStr(); let h = '<div class="mhead">'; WD_SHORT.forEach(w => h += '<div>'+w+'</div>'); h += '</div><div class="mbig">';
+  const first = (new Date(state.y,state.m-1,1).getDay()+6)%7;
+  let start = addDays(ymd(state.y,state.m,1), -first);
+  const cells = (first + daysInMonth(state.y,state.m)) > 35 ? 42 : 35;
+  for (let i = 0; i < cells; i++){
+    const s = addDays(start, i), p = parseYmd(s), l = lunarOfStr(s), evs = eventsOn(s);
+    const cls = ["cell"]; if (p.m !== state.m) cls.push("other"); if (i%7 === 6) cls.push("sun"); if (s === t) cls.push("today"); if (s === state.sel) cls.push("sel");
+    const ltxt = l.day === 1 ? (l.day + "/" + l.month + (l.leap?"N":"")) : l.day;
+    h += '<button class="'+cls.join(" ")+'" data-day="'+s+'"><span class="sd">'+p.d+'</span><span class="ld'+(l.day===1||l.day===15?' m1':'')+'">'+ltxt+'</span><div class="evs">';
+    evs.slice(0,2).forEach(ev => h += '<div class="ev" style="background:'+esc(ev.color||COLORS[0])+'">'+esc(ev.title)+'</div>');
+    if (evs.length > 2) h += '<div class="more">+'+(evs.length-2)+' nữa</div>';
+    h += '</div></button>';
+  }
+  return h + '</div>';
+}
+
+function itemHtml(ev, s, showDate){
+  const meta = [];
+  if (showDate) meta.push(prettyDate(s));
+  if (REPEAT_TXT[ev.repeat]) meta.push("🔁 " + REPEAT_TXT[ev.repeat]);
+  meta.push((Number(ev.remind) >= 0 ? "🔔 " : "🔕 ") + remindTxt(ev.remind));
+  return '<button class="item" data-ev="'+esc(ev.id)+'" data-occ="'+s+'"><div class="bar" style="background:'+esc(ev.color||COLORS[0])+'"></div>'
+    + '<div class="tm">'+(ev.time ? esc(ev.time) : "Cả ngày")+'</div><div class="body"><div class="t">'+esc(ev.title)+(ev.voiceId ? '<span class="vbadge">🎙️ '+fmtDur(ev.voiceDur)+'</span>' : '')+'</div>'
+    + '<div class="meta">'+esc(meta.join(" · "))+'</div>' + (ev.note ? '<div class="note">'+esc(ev.note)+'</div>' : '') + '</div></button>';
+}
+function dayPanelHtml(s){
+  const evs = eventsOn(s), l = lunarOfStr(s);
+  let h = '<div class="daypanel"><div class="dptitle">'+prettyDate(s)+'</div><div class="dplunar">🌙 '+lunarText(l)+'</div><div class="list">';
+  if (!evs.length) h += '<div class="empty">Chưa có sự kiện nào trong ngày này.</div>';
+  evs.forEach(ev => h += itemHtml(ev, s, false));
+  return h + '</div><button class="addbtn" id="addDay">+ Thêm sự kiện ngày này</button></div>';
+}
+function upcomingHtml(){
+  let h = '<input class="search" id="srch" placeholder="🔎 Tìm sự kiện, ghi chú…" value="'+esc(state.search)+'">';
+  const q = state.search.trim().toLowerCase(); let s = todayStr(), any = false;
+  for (let i = 0; i < 60; i++){
+    let evs = eventsOn(s);
+    if (q) evs = evs.filter(ev => (ev.title + " " + (ev.note||"")).toLowerCase().includes(q));
+    if (evs.length){
+      any = true;
+      h += '<div class="grouphead">'+(i===0?"Hôm nay – ":i===1?"Ngày mai – ":"")+prettyDate(s)+' · 🌙 '+lunarOfStr(s).day+'/'+lunarOfStr(s).month+'</div><div class="list" style="margin-top:0">';
+      evs.forEach(ev => h += itemHtml(ev, s, false)); h += '</div>';
+    }
+    s = addDays(s, 1);
+  }
+  if (!any) h += '<div class="empty">'+(q ? "Không tìm thấy sự kiện phù hợp." : "Chưa có sự kiện nào trong 60 ngày tới.<br>Bấm nút + để thêm.")+'</div>';
+  return h;
+}
+function settingsHtml(){
+  let so = ""; Object.keys(SOUNDS).forEach(k => so += '<option value="'+k+'"'+(DB.settings.defaultSound===k?" selected":"")+'>'+SOUNDS[k].name+'</option>');
+  const rem = [["-1","Không nhắc"],["0","Đúng giờ"],["5","Trước 5 phút"],["10","Trước 10 phút"],["15","Trước 15 phút"],["30","Trước 30 phút"],["60","Trước 1 giờ"],["1440","Trước 1 ngày"]];
+  let ro = ""; rem.forEach(r => ro += '<option value="'+r[0]+'"'+(String(DB.settings.defaultRemind)===r[0]?" selected":"")+'>'+r[1]+'</option>');
+  return '<div class="section"><h3>Mặc định cho sự kiện mới</h3>'
+   + '<div class="field"><label>Âm thanh</label><div class="inline"><select id="sSound">'+so+'</select><button class="prev" id="sPrev">▶ Nghe thử</button></div></div>'
+   + '<div class="field" style="margin-bottom:0"><label>Nhắc trước</label><select id="sRemind">'+ro+'</select></div></div>'
+   + '<div class="section"><h3>📲 Nhắc cả khi tắt app</h3><p class="small">Khi app đang mở, app tự đổ chuông và hiện thông báo to. Với việc quan trọng cần iPhone reo cả khi đã tắt app hoặc khoá màn hình: mở sự kiện → bấm "Thêm vào Lịch iPhone" → Thêm. Ứng dụng Lịch của iPhone sẽ tự reo đúng giờ.</p></div>'
+   + '<div class="section"><h3>💾 Sao lưu dữ liệu</h3><p class="small">Lịch, ghi chú và ghi âm lưu ngay trên điện thoại, chỉ Ni xem được. Nên sao lưu định kỳ để không mất khi xoá dữ liệu Safari hoặc đổi máy.</p>'
+   + '<button class="btn sec" id="bkExport">Tải file sao lưu</button><button class="btn sec" id="bkImport">Khôi phục từ file sao lưu</button></div>'
+   + '<div class="section"><h3>📱 Cài app lên màn hình iPhone</h3><p class="small">Mở trang này bằng Safari → bấm nút Chia sẻ (ô vuông có mũi tên lên) → chọn "Thêm vào MH chính" → Thêm. Từ đó mở app bằng biểu tượng "Lịch của Ni" như app thường.</p></div>'
+   + '<p class="small" style="text-align:center">Đang có '+DB.events.length+' sự kiện · '+(CLOUD ? "☁️ Đã đồng bộ, mở trên máy nào cũng thấy" : "Lưu trên máy này")+'</p>';
+}
+
+function bind(){
+  const bb = $("bnrBtn"); if (bb) bb.onclick = () => { unlockAudio(); playOnce("ringtinh"); setTimeout(stopSound, 1300); toast("Đã bật âm thanh"); };
+  document.querySelectorAll(".mini").forEach(e => e.onclick = () => { state.m = Number(e.dataset.month); const t = new Date();
+    state.sel = (state.y === t.getFullYear() && state.m === t.getMonth()+1) ? todayStr() : ymd(state.y,state.m,1); setTab("month"); });
+  document.querySelectorAll(".cell").forEach(e => e.onclick = () => {
+    const s = e.dataset.day, p = parseYmd(s); state.sel = s;
+    if (p.m !== state.m || p.y !== state.y){ state.y = p.y; state.m = p.m; }
+    render(); const dp = document.querySelector(".daypanel"); if (dp) dp.scrollIntoView({behavior:"smooth", block:"start"}); });
+  document.querySelectorAll(".item").forEach(e => e.onclick = () => { const ev = DB.events.find(x => x.id === e.dataset.ev); if (ev) openForm(ev); });
+  const ad = $("addDay"); if (ad) ad.onclick = () => openForm(null, state.sel);
+  const sr = $("srch"); if (sr) sr.oninput = () => { state.search = sr.value; const pos = sr.selectionStart; render(); const n = $("srch"); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
+  if (state.tab === "settings"){
+    $("sSound").onchange = e => { DB.settings.defaultSound = e.target.value; save(true); };
+    $("sRemind").onchange = e => { DB.settings.defaultRemind = e.target.value; save(true); };
+    $("sPrev").onclick = () => togglePreview($("sSound").value);
+    $("bkExport").onclick = async () => {
+      const voices = {};
+      for (const ev of DB.events) if (ev.voiceId){ const b = await vGet(ev.voiceId); if (b) voices[ev.voiceId] = await blobToDataUrl(b); }
+      download(JSON.stringify({app:"lichcuani", version:2, exported:new Date().toISOString(), events:DB.events, voices}), "sao-luu-lich-" + todayStr() + ".json", "application/json");
+    };
+    $("bkImport").onclick = () => $("importFile").click();
+  }
+}
+$("importFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const data = JSON.parse(r.result); const list = Array.isArray(data) ? data : data.events;
+      if (!Array.isArray(list)) throw 0;
+      let add = 0; const ids = new Set(DB.events.map(x => x.id)); const vs = (data && data.voices && typeof data.voices === "object") ? data.voices : {};
+      for (const ev of list){ if (ev && ev.id && ev.title && /^\d{4}-\d{2}-\d{2}$/.test(ev.date) && !ids.has(ev.id)){
+        const n = normalize(ev);
+        if (n.voiceId){ const du = vs[n.voiceId]; let ok = false;
+          if (typeof du === "string" && /^data:audio\//.test(du)){ try { await vPut(n.voiceId, dataUrlToBlob(du)); ok = true; } catch(_){} }
+          if (!ok){ delete n.voiceId; delete n.voiceDur; } }
+        DB.events.push(n); ids.add(ev.id); add++; } }
+      save(add > 0); render(); toast("Đã khôi phục " + add + " sự kiện");
+    } catch(err){ toast("File sao lưu không hợp lệ"); }
+    e.target.value = "";
+  };
+  r.readAsText(f);
+};
+function normalize(ev){
+  return { id:String(ev.id), title:String(ev.title).slice(0,120), date:ev.date, time:/^\d{2}:\d{2}$/.test(ev.time||"") ? ev.time : "",
+    repeat: REPEAT_TXT.hasOwnProperty(ev.repeat) ? ev.repeat : "none", remind: String(ev.remind != null ? ev.remind : "-1"),
+    sound: soundKey(ev.sound), color: COLORS.includes(ev.color) ? ev.color : COLORS[0], note: String(ev.note||""), created: ev.created || Date.now(),
+    ...( /^v[a-z0-9]{4,40}$/.test(ev.voiceId||"") ? { voiceId: ev.voiceId, voiceDur: Math.max(0, Number(ev.voiceDur)||0) } : {} ) };
+}
+
+/* ================= FORM SỰ KIỆN ================= */
+let editing = null, formColor = COLORS[0];
+(function initForm(){
+  let so = ""; Object.keys(SOUNDS).forEach(k => so += '<option value="'+k+'">'+SOUNDS[k].name+'</option>'); $("fSound").innerHTML = so;
+  $("fColors").innerHTML = COLORS.map(c => '<button data-c="'+c+'" style="background:'+c+'"></button>').join("");
+  $("fColors").querySelectorAll("button").forEach(b => b.onclick = () => { formColor = b.dataset.c; paintColors(); });
+})();
+function paintColors(){ $("fColors").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.c === formColor)); }
+function updateLunarHint(){
+  const v = $("fDate").value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)){ $("fLunar").textContent = ""; return; }
+  const l = lunarOfStr(v); let t = "🌙 " + lunarText(l);
+  const r = $("fRepeat").value;
+  if (r === "lyearly") t += " → nhắc mỗi năm vào ngày " + l.day + "/" + l.month + " âm lịch";
+  if (r === "lmonthly") t += " → nhắc mỗi tháng vào ngày " + l.day + " âm lịch";
+  if (r === "lyearly" && l.leap) t += " (tháng nhuận: các năm sau sẽ nhắc vào tháng thường)";
+  $("fLunar").textContent = t;
+}
+$("fDate").oninput = updateLunarHint; $("fDate").onchange = updateLunarHint; $("fRepeat").onchange = updateLunarHint;
+$("fSoundPrev").onclick = () => { unlockAudio(); togglePreview($("fSound").value); };
+$("fSound").onchange = () => { if (curSrc && !curSrc.loop) stopSound(); };
+
+function openForm(ev, dateStr){
+  editing = ev;
+  $("formTitle").textContent = ev ? "Sửa sự kiện" : "Sự kiện mới";
+  $("fTitle").value = ev ? ev.title : "";
+  $("fDate").value = ev ? ev.date : (dateStr || todayStr());
+  if (ev) $("fTime").value = ev.time || "";
+  else { const n = new Date(); n.setMinutes(0); n.setHours(n.getHours()+1); $("fTime").value = pad(n.getHours()) + ":00"; }
+  $("fRepeat").value = ev ? ev.repeat : "none";
+  $("fRemind").value = ev ? String(ev.remind) : String(DB.settings.defaultRemind);
+  $("fSound").value = ev ? ev.sound : DB.settings.defaultSound;
+  $("fNote").value = ev ? (ev.note || "") : "";
+  formColor = ev ? (ev.color || COLORS[0]) : COLORS[0]; paintColors();
+  $("formDel").style.display = ev ? "block" : "none";
+  setupGcal(ev);
+  $("formIcs").style.display = ev ? "block" : "none";
+  voiceFormOpen(ev);
+  updateLunarHint();
+  $("formOv").classList.add("show");
+  if (!ev) setTimeout(() => { try { $("fTitle").focus(); } catch(e){} }, 250);
+}
+function closeForm(){ $("formOv").classList.remove("show"); editing = null; if (curSrc && !curSrc.loop) stopSound(); voiceFormClose(); }
+$("formCancel").onclick = closeForm;
+$("formOv").onclick = e => { if (e.target === $("formOv")) closeForm(); };
+let saving = false;
+async function saveForm(){
+  if (saving) return;
+  if (recState){ toast("Ni bấm dừng ghi âm trước nhé"); return; }
+  const title = $("fTitle").value.trim(), date = $("fDate").value, time = $("fTime").value;
+  if (!title){ toast("Ni nhập tên sự kiện nhé"); $("fTitle").focus(); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast("Ni chọn ngày nhé"); return; }
+  if (Number($("fRemind").value) >= 0 && !time){ toast("Muốn nhắc thì cần chọn giờ"); return; }
+  const data = { title, date, time, repeat:$("fRepeat").value, remind:$("fRemind").value, sound:$("fSound").value, color:formColor, note:$("fNote").value };
+  saving = true;
+  let wasNew = false;
+  const target = editing;
+  // lưu ghi âm trước, xong mới lưu sự kiện
+  const voice = await voiceCommit(target);
+  if (voice === false){ saving = false; return; }
+  Object.assign(data, voice);
+  if (editing){
+    const changedTime = editing.date !== date || editing.time !== time || String(editing.remind) !== data.remind || editing.repeat !== data.repeat;
+    Object.assign(editing, data);
+    if (!data.voiceId){ delete editing.voiceId; delete editing.voiceDur; }
+    if (changedTime) Object.keys(DB.fired).forEach(k => { if (k.startsWith(editing.id + "|")) delete DB.fired[k]; });
+  } else {
+    DB.events.push(Object.assign({ id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,7), created: Date.now() }, data));
+    wasNew = true;
+  }
+  markPast(editing || DB.events[DB.events.length-1]);
+  const ok = save(true);
+  state.sel = date; const p = parseYmd(date); state.y = p.y; state.m = p.m;
+  closeForm(); if (state.tab !== "upcoming") state.tab = "month"; setTab(state.tab);
+  toast(ok ? (wasNew ? "Đã lưu sự kiện ✓" : "Đã cập nhật ✓") : "Đã lưu tạm (trình duyệt không cho lưu lâu dài – nhớ sao lưu)");
+  saving = false;
+  checkReminders();
+}
+$("formSave").onclick = saveForm; $("formSaveTop").onclick = saveForm;
+$("formDel").onclick = () => {
+  if (!editing) return;
+  const msg = editing.repeat !== "none" ? "Xoá sự kiện lặp lại này (xoá tất cả các lần lặp)?" : "Xoá sự kiện này?";
+  askConfirm(msg, () => doDelete(editing.id));
+};
+function doDelete(id){ const old = DB.events.find(x => x.id === id); if (old && old.voiceId) vDel(old.voiceId);
+  DB.events = DB.events.filter(x => x.id !== id);
+  Object.keys(DB.fired).forEach(k => { if (k.startsWith(id + "|")) delete DB.fired[k]; });
+  save(true); closeForm(); render(); toast("Đã xoá");
+}
+let cfAction = null;
+function askConfirm(m, fn){ cfAction = fn; $("cfMsg").textContent = m; $("cfOv").classList.add("show"); }
+$("cfYes").onclick = () => { $("cfOv").classList.remove("show"); const f = cfAction; cfAction = null; if (f) f(); };
+$("cfNo").onclick = () => { $("cfOv").classList.remove("show"); cfAction = null; };
+
+/* ================= NHẮC NHỞ ================= */
+let alarmQueue = [], alarmCur = null;
+function occDateTime(ev, s){ const p = parseYmd(s); const [hh,mm] = (ev.time||"00:00").split(":").map(Number); return new Date(p.y,p.m-1,p.d,hh,mm,0,0); }
+function checkReminders(){
+  const now = new Date(), nowMs = now.getTime(), t = todayStr();
+  // xét từ hôm qua đến 3 ngày tới (nhắc trước tối đa 2 ngày)
+  for (let i = -1; i <= 3; i++){
+    const s = addDays(t, i);
+    DB.events.forEach(ev => {
+      if (!ev.time || Number(ev.remind) < 0 || !occursOn(ev, s)) return;
+      const at = occDateTime(ev, s).getTime() - Number(ev.remind)*60000;
+      const key = ev.id + "|" + s;
+      if (DB.fired[key]) return;
+      if (nowMs >= at){
+        DB.fired[key] = nowMs;
+        if (nowMs - at <= 3*3600000) fireAlarm(ev, s); // trễ quá 3 tiếng (app tắt lâu) thì bỏ qua
+      }
+    });
+  }
+  // snooze
+  (DB.snooze||[]).slice().forEach(sn => { if (nowMs >= sn.at){ DB.snooze = DB.snooze.filter(x => x !== sn); const ev = DB.events.find(x => x.id === sn.id); if (ev) fireAlarm(ev, sn.occ); } });
+  // dọn khoá cũ hơn 40 ngày
+  const cut = nowMs - 40*86400000; Object.keys(DB.fired).forEach(k => { if (DB.fired[k] < cut) delete DB.fired[k]; });
+  save();
+}
+// sự kiện đã qua giờ thì không reo nữa (tránh reo lại khi vừa sửa/thêm)
+function markPast(ev){
+  if (!ev) return; const nowMs = Date.now(), t = todayStr();
+  for (let i = -1; i <= 3; i++){ const s = addDays(t, i);
+    if (ev.time && occursOn(ev, s) && occDateTime(ev, s).getTime() <= nowMs) DB.fired[ev.id + "|" + s] = nowMs; }
+}
+function fireAlarm(ev, s){
+  if (alarmCur){ alarmQueue.push([ev,s]); return; }
+  alarmCur = [ev, s];
+  $("aTitle").textContent = ev.title;
+  $("aWhen").textContent = (ev.time||"") + " · " + prettyDate(s) + (Number(ev.remind) > 0 ? " (" + remindTxt(ev.remind).toLowerCase() + ")" : "");
+  if (ev.note){ $("aNote").style.display = "block"; $("aNote").textContent = ev.note; } else $("aNote").style.display = "none";
+  const av = $("aVoice");
+  if (ev.voiceId){ av.style.display = "block"; av.textContent = "▶ Nghe ghi âm (" + fmtDur(ev.voiceDur) + ")"; } else av.style.display = "none";
+  $("alarm").classList.add("show");
+  startLoop(ev.sound);
+  try { if ("Notification" in window && Notification.permission === "granted") new Notification("🔔 " + ev.title, { body: (ev.time||"") + (ev.note ? " – " + ev.note : "") }); } catch(e){}
+}
+$("aVoice").onclick = async () => {
+  if (!alarmCur) return; const ev = alarmCur[0]; stopLoop();
+  if (voiceAudio && !voiceAudio.paused){ stopVoice(); $("aVoice").textContent = "▶ Nghe ghi âm (" + fmtDur(ev.voiceDur) + ")"; return; }
+  const b = await vGet(ev.voiceId);
+  if (!b){ toast("Không tìm thấy ghi âm"); return; }
+  playVoice(b, () => { $("aVoice").textContent = "▶ Nghe lại ghi âm (" + fmtDur(ev.voiceDur) + ")"; });
+  $("aVoice").textContent = "⏸ Dừng nghe";
+};
+function nextAlarm(){ stopVoice(); alarmCur = null; $("alarm").classList.remove("show"); stopLoop(); if (alarmQueue.length){ const [e,s] = alarmQueue.shift(); fireAlarm(e,s); } }
+$("aStop").onclick = nextAlarm;
+$("aSnooze").onclick = () => { if (alarmCur){ DB.snooze = DB.snooze || []; DB.snooze.push({id:alarmCur[0].id, occ:alarmCur[1], at:Date.now()+5*60000}); save(); toast("Sẽ nhắc lại sau 5 phút"); } nextAlarm(); };
+setInterval(checkReminders, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ checkReminders(); render(); } });
+
+/* Google Lịch: tự báo trên iPhone cả khi tắt app */
+function gcalDT(s, time){ const p = parseYmd(s); return p.y + pad(p.m) + pad(p.d) + (time ? "T" + time.replace(":","") + "00" : ""); }
+function nextOcc(ev){ let s = ev.date > todayStr() ? ev.date : todayStr(); for (let i = 0; i < 800; i++){ if (occursOn(ev, s)) return s; s = addDays(s,1); } return ev.date; }
+function gcalUrl(ev){
+  const lunar = ev.repeat === "lmonthly" || ev.repeat === "lyearly";
+  const s = lunar ? nextOcc(ev) : ev.date, p = parseYmd(s);
+  let dates;
+  if (ev.time){ const e = new Date(occDateTime(ev,s).getTime()+30*60000); dates = gcalDT(s, ev.time) + "/" + gcalDT(strOf(e), pad(e.getHours())+":"+pad(e.getMinutes())); }
+  else dates = gcalDT(s,"") + "/" + gcalDT(addDays(s,1),"");
+  const RR = { daily:"FREQ=DAILY", weekly:"FREQ=WEEKLY", monthly: p.d > 28 ? "FREQ=MONTHLY;BYMONTHDAY=-1" : "FREQ=MONTHLY", yearly:"FREQ=YEARLY" };
+  const details = [ev.note || "", Number(ev.remind) >= 0 ? remindTxt(ev.remind) : ""].filter(Boolean).join("\n");
+  const q = new URLSearchParams({ action:"TEMPLATE", text: ev.title, dates, ctz:"Asia/Ho_Chi_Minh" });
+  if (details) q.set("details", details);
+  if (RR[ev.repeat]) q.set("recur", "RRULE:" + RR[ev.repeat]);
+  return "https://calendar.google.com/calendar/render?" + q.toString();
+}
+function setupGcal(ev){
+  const a = $("formGcal"), n = $("formGcalNote");
+  if (!ev){ a.style.display = n.style.display = "none"; return; }
+  a.href = gcalUrl(ev); a.style.display = "block";
+  const lunar = ev.repeat === "lmonthly" || ev.repeat === "lyearly";
+  n.textContent = "Trong Google Lịch, chỉnh mục Thông báo thành \"" + remindTxt(ev.remind).replace("Nhắc ","").replace("Không nhắc","tuỳ ý") + "\" rồi bấm Lưu." + (lunar ? " Lịch Google không hiểu lặp âm lịch nên chỉ thêm lần gần nhất (" + prettyDate(nextOcc(ev)) + ")." : "");
+  n.style.display = "block";
+}
+/* Tải file */
+function download(text, name, type){
+  try {
+    const blob = new Blob([text], {type: (type||"application/octet-stream") + ";charset=utf-8"}), url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 60000);
+    return true;
+  } catch(e){ toast("Không tải được file"); return false; }
+}
+/* ===== Đưa vào Lịch iPhone (.ics) – Lịch iPhone tự reo cả khi tắt app ===== */
+function icsEsc(s){ return String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }
+function fold(line){ const out = []; let cur = "", n = 0; const enc = new TextEncoder();
+  for (const ch of line){ const l = enc.encode(ch).length; if (n + l > 73){ out.push(cur); cur = " " + ch; n = 1 + l; } else { cur += ch; n += l; } }
+  out.push(cur); return out.join("\r\n"); }
+function nowStamp(){ const d = new Date(); return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+pad(d.getUTCSeconds())+"Z"; }
+function vevent(ev, s, uid, rrule){
+  const p = parseYmd(s), L = ["BEGIN:VEVENT", "UID:" + uid + "@lichcuani", "DTSTAMP:" + nowStamp(), "SUMMARY:" + icsEsc(ev.title)];
+  if (ev.time){
+    L.push("DTSTART;TZID=Asia/Ho_Chi_Minh:" + p.y + pad(p.m) + pad(p.d) + "T" + ev.time.replace(":","") + "00");
+    const e = new Date(occDateTime(ev,s).getTime()+30*60000);
+    L.push("DTEND;TZID=Asia/Ho_Chi_Minh:" + e.getFullYear()+pad(e.getMonth()+1)+pad(e.getDate())+"T"+pad(e.getHours())+pad(e.getMinutes())+"00");
+  } else { const q = parseYmd(addDays(s,1)); L.push("DTSTART;VALUE=DATE:" + p.y+pad(p.m)+pad(p.d)); L.push("DTEND;VALUE=DATE:" + q.y+pad(q.m)+pad(q.d)); }
+  if (rrule) L.push("RRULE:" + rrule);
+  const desc = [ev.note||"", ev.voiceId ? "🎙️ Có ghi âm – mở app Lịch của Ni để nghe" : ""].filter(Boolean).join("\n");
+  if (desc) L.push("DESCRIPTION:" + icsEsc(desc));
+  if (Number(ev.remind) >= 0){ const r = Number(ev.remind), tr = r === 0 ? "PT0M" : "-PT" + r + "M";
+    L.push("BEGIN:VALARM","ACTION:AUDIO","TRIGGER:" + tr,"END:VALARM","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:" + icsEsc(ev.title),"TRIGGER:" + tr,"END:VALARM"); }
+  L.push("END:VEVENT"); return L.map(fold).join("\r\n");
+}
+function buildIcs(list){
+  const parts = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lich cua Ni//VI","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "BEGIN:VTIMEZONE","TZID:Asia/Ho_Chi_Minh","BEGIN:STANDARD","DTSTART:19700101T000000","TZOFFSETFROM:+0700","TZOFFSETTO:+0700","TZNAME:ICT","END:STANDARD","END:VTIMEZONE"];
+  list.forEach(ev => {
+    const p = parseYmd(ev.date);
+    const RR = { daily:"FREQ=DAILY", weekly:"FREQ=WEEKLY", monthly: p.d > 28 ? "FREQ=MONTHLY;BYMONTHDAY=-1" : "FREQ=MONTHLY", yearly:"FREQ=YEARLY" };
+    if (ev.repeat === "lmonthly" || ev.repeat === "lyearly"){
+      // Lịch iPhone không hiểu lặp âm lịch -> tạo sẵn từng lần trong 10 năm tới
+      const limit = addDays(todayStr(), 3650); let s = ev.date > todayStr() ? ev.date : todayStr(), n = 0;
+      const step = ev.repeat === "lmonthly" ? 25 : 350;
+      while (s <= limit && n < 200){ if (occursOn(ev, s)){ parts.push(vevent(ev, s, ev.id + "-" + s.replace(/-/g,""), null)); n++; s = addDays(s, step); } else s = addDays(s, 1); }
+    } else parts.push(vevent(ev, ev.date, ev.id, RR[ev.repeat] || null));
+  });
+  parts.push("END:VCALENDAR"); return parts.join("\r\n") + "\r\n";
+}
+$("formIcs").onclick = () => { if (!editing) return;
+  if (download(buildIcs([editing]), "lich-" + editing.date + ".ics", "text/calendar")) toast("Mở file vừa tải → bấm Thêm vào Lịch"); };
+
+/* ================= GHI ÂM GIỌNG NÓI (lưu trên điện thoại) ================= */
+const VDB = "lichcuani_voice", VST = "voices"; let _vdb = null; const vMem = new Map();
+function vOpen(){
+  if (_vdb) return _vdb;
+  _vdb = new Promise((res, rej) => { try { const r = indexedDB.open(VDB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(VST);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch(e){ rej(e); } });
+  _vdb.catch(() => {}); return _vdb;
+}
+async function vTx(mode, fn){ const db = await vOpen(); return new Promise((res, rej) => { const tx = db.transaction(VST, mode), st = tx.objectStore(VST);
+  const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); }
+async function vPut(id, blob){ vMem.set(id, blob); try { await vTx("readwrite", st => st.put(blob, id)); } catch(e){ /* giữ tạm trong bộ nhớ */ } }
+async function vGet(id){ if (!id) return null; try { const b = await vTx("readonly", st => st.get(id)); if (b) return b; } catch(e){} return vMem.get(id) || null; }
+async function vDel(id){ vMem.delete(id); try { await vTx("readwrite", st => st.delete(id)); } catch(e){} }
+function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+function dataUrlToBlob(u){ const [h, d] = u.split(","), mime = (h.match(/data:([^;]+)/)||[])[1] || "audio/mp4", bin = atob(d), a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type: mime}); }
+function fmtDur(s){ s = Math.round(Number(s)||0); return Math.floor(s/60) + ":" + pad(s%60); }
+
+let voiceAudio = null, voiceUrl = null;
+function stopVoice(){ if (voiceAudio){ try { voiceAudio.pause(); } catch(e){} } if (voiceUrl){ URL.revokeObjectURL(voiceUrl); voiceUrl = null; } }
+function playVoice(blob, onEnd){
+  stopVoice(); stopSound();
+  if (!voiceAudio){ voiceAudio = new Audio(); voiceAudio.setAttribute("playsinline",""); }
+  voiceUrl = URL.createObjectURL(blob); voiceAudio.src = voiceUrl;
+  voiceAudio.onended = () => { stopVoice(); if (onEnd) onEnd(); };
+  const pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(() => toast("Không phát được ghi âm"));
+}
+
+let formVoice = null, recState = null;
+const MAX_REC = 180; // tối đa 3 phút
+function voiceRender(){
+  const rb = $("recBtn"), rp = $("recPlay");
+  if (recState){ rb.classList.add("on"); rb.textContent = "⏹ Đang ghi âm " + fmtDur(recState.sec) + " – bấm để dừng"; rp.style.display = "none"; return; }
+  rb.classList.remove("on");
+  rb.textContent = formVoice ? "🎙️ Ghi âm lại (thay bản cũ)" : "🎙️ Bấm để ghi âm";
+  rp.style.display = formVoice ? "flex" : "none";
+  if (formVoice){ $("vDur").textContent = "🎙️ " + fmtDur(formVoice.dur); $("vPlay").textContent = (voiceAudio && !voiceAudio.paused) ? "⏸ Dừng" : "▶ Nghe lại"; }
+}
+function voiceFormOpen(ev){
+  formVoice = null; $("recMsg").textContent = ""; voiceRender();
+  if (ev && ev.voiceId){ const id = ev.voiceId; vGet(id).then(b => {
+    if (editing !== ev) return;
+    if (b){ formVoice = { id, blob: b, dur: ev.voiceDur, saved: true }; } else $("recMsg").textContent = "Không tìm thấy ghi âm trên máy này.";
+    voiceRender(); }); }
+}
+function voiceFormClose(){ if (recState) recStop(true); stopVoice(); formVoice = null; }
+function pickMime(){ if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+  return ["audio/mp4","audio/mp4;codecs=mp4a.40.2","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch(e){ return false; } }) || ""; }
+async function recStart(){
+  $("recMsg").textContent = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+    $("recMsg").textContent = "Máy hoặc trình duyệt này chưa hỗ trợ ghi âm. Trên iPhone, Ni mở app bằng Safari nhé."; return; }
+  stopVoice(); stopSound();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch(e){
+    $("recMsg").textContent = (e && (e.name === "NotAllowedError" || e.name === "SecurityError"))
+      ? "Ni chưa cho phép dùng micro. Vào Cài đặt iPhone → Safari → Micrô → chọn Cho phép, rồi thử lại."
+      : (e && e.name === "NotFoundError" ? "Không tìm thấy micro trên máy." : "Không mở được micro, Ni thử lại nhé.");
+    return; }
+  const mime = pickMime(); let rec;
+  try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+  catch(e){ stream.getTracks().forEach(t => t.stop()); $("recMsg").textContent = "Không ghi âm được trên máy này."; return; }
+  const chunks = [], t0 = Date.now();
+  recState = { rec, stream, sec: 0, cancel: false, timer: setInterval(() => {
+    if (!recState) return; recState.sec = Math.floor((Date.now()-t0)/1000);
+    if (recState.sec >= MAX_REC){ recStop(false); toast("Đã đủ 3 phút, tự dừng ghi âm"); } else voiceRender(); }, 250) };
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    const st = recState; if (st){ clearInterval(st.timer); st.stream.getTracks().forEach(t => t.stop()); }
+    recState = null;
+    const dur = (Date.now()-t0)/1000;
+    if (st && st.cancel){ voiceRender(); return; }
+    const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/mp4" });
+    if (blob.size < 800 || dur < 0.7){ $("recMsg").textContent = "Ghi âm ngắn quá, Ni bấm giữ lâu hơn chút nhé."; voiceRender(); return; }
+    formVoice = { id: "v" + Date.now().toString(36) + Math.random().toString(36).slice(2,6), blob, dur, saved: false };
+    $("recMsg").textContent = "Đã thu xong. Bấm Lưu sự kiện để giữ lại.";
+    voiceRender();
+  };
+  try { rec.start(1000); } catch(e){ rec.start(); }
+  voiceRender();
+}
+function recStop(cancel){ if (!recState) return; recState.cancel = !!cancel; try { recState.rec.stop(); } catch(e){ clearInterval(recState.timer); recState.stream.getTracks().forEach(t => t.stop()); recState = null; voiceRender(); } }
+$("recBtn").onclick = () => { unlockAudio(); if (recState) recStop(false); else recStart(); };
+$("vPlay").onclick = () => { if (!formVoice) return;
+  if (voiceAudio && !voiceAudio.paused){ stopVoice(); voiceRender(); return; }
+  playVoice(formVoice.blob, voiceRender); voiceRender(); };
+$("vDel").onclick = () => { stopVoice(); formVoice = null; $("recMsg").textContent = "Đã bỏ ghi âm. Bấm Lưu để xác nhận."; voiceRender(); };
+// Khi lưu sự kiện: trả về {voiceId, voiceDur} / {} (không có ghi âm) / false (lỗi)
+async function voiceCommit(target){
+  const oldId = target && target.voiceId;
+  if (formVoice){
+    if (!formVoice.saved){
+      try { await vPut(formVoice.id, formVoice.blob); } catch(e){ toast("Không lưu được ghi âm"); return false; }
+      formVoice.saved = true;
+      if (oldId && oldId !== formVoice.id) vDel(oldId);
+    }
+    return { voiceId: formVoice.id, voiceDur: Math.round(formVoice.dur*10)/10 };
+  }
+  if (oldId) vDel(oldId);
+  return {};
+}
+
+/* ===== Cài như app (chạy cả khi không có mạng) ===== */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+
+let toastT = null;
+function toast(m){ const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = "none", 2600); }
+
+/* Khởi động */
+render();
+checkReminders();
+initCloud();
+window.__lich = { solar2lunar, lunar2solar, occursOn, eventsOn, gcalUrl, buildIcs, vGet, DB: () => DB, checkReminders, canChiYear };
+</script>
+</body>
+</html>
