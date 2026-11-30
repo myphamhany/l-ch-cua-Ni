@@ -683,7 +683,9 @@ function settingsHtml(){
   return '<div class="section"><h3>Mặc định cho sự kiện mới</h3>'
    + '<div class="field"><label>Âm thanh</label><div class="inline"><select id="sSound">'+so+'</select><button class="prev" id="sPrev">▶ Nghe thử</button></div></div>'
    + '<div class="field" style="margin-bottom:0"><label>Nhắc trước</label><select id="sRemind">'+ro+'</select></div></div>'
-   + '<div class="section"><h3>📲 Nhắc cả khi tắt app</h3><p class="small">Khi app đang mở, app tự đổ chuông và hiện thông báo to. Với việc quan trọng cần iPhone reo cả khi đã tắt app hoặc khoá màn hình: mở sự kiện → bấm "Thêm vào Lịch iPhone" → Thêm. Ứng dụng Lịch của iPhone sẽ tự reo đúng giờ.</p></div>'
+   + '<div class="section"><h3>📲 Nhắc cả khi tắt app</h3>'
+   + '<label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:6px 0 8px"><input type="checkbox" id="sAuto" style="width:22px;height:22px"'+(DB.settings.autoIcs!==false?' checked':'')+'>Bấm Lưu là tự đưa vào Lịch iPhone</label>'
+   + '<p class="small">Bật mục này: mỗi lần lưu việc có nhắc, iPhone hiện bảng hỏi → Ni bấm "Thêm" là xong. Lịch iPhone sẽ tự reo cả khi đã tắt app hoặc khoá màn hình.</p></div>'
    + '<div class="section"><h3>💾 Sao lưu dữ liệu</h3><p class="small">Lịch, ghi chú và ghi âm lưu ngay trên điện thoại, chỉ Ni xem được. Nên sao lưu định kỳ để không mất khi xoá dữ liệu Safari hoặc đổi máy.</p>'
    + '<button class="btn sec" id="bkExport">Tải file sao lưu</button><button class="btn sec" id="bkImport">Khôi phục từ file sao lưu</button></div>'
    + '<div class="section"><h3>📱 Cài app lên màn hình iPhone</h3><p class="small">Mở trang này bằng Safari → bấm nút Chia sẻ (ô vuông có mũi tên lên) → chọn "Thêm vào MH chính" → Thêm. Từ đó mở app bằng biểu tượng "Lịch của Ni" như app thường.</p></div>'
@@ -704,6 +706,7 @@ function bind(){
   if (state.tab === "settings"){
     $("sSound").onchange = e => { DB.settings.defaultSound = e.target.value; save(true); };
     $("sRemind").onchange = e => { DB.settings.defaultRemind = e.target.value; save(true); };
+    $("sAuto").onchange = e => { DB.settings.autoIcs = e.target.checked; save(true); };
     $("sPrev").onclick = () => togglePreview($("sSound").value);
     $("bkExport").onclick = async () => {
       const voices = {};
@@ -796,24 +799,36 @@ async function saveForm(){
   saving = true;
   let wasNew = false;
   const target = editing;
+  const newId = editing ? null : "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+  // Bấm Lưu là tự đưa vào Lịch iPhone (iPhone hỏi "Thêm" 1 lần) – phải gọi ngay, trước mọi bước chờ
+  let autoAdded = false;
+  if (!editing && DB.settings.autoIcs !== false && time && Number(data.remind) >= 0){
+    const tmp = Object.assign({ id: newId }, data, formVoice ? { voiceId: "v" } : {});
+    autoAdded = download(buildIcs([tmp]), "lich-" + date + ".ics", "text/calendar");
+  }
   // lưu ghi âm trước, xong mới lưu sự kiện
   const voice = await voiceCommit(target);
   if (voice === false){ saving = false; return; }
   Object.assign(data, voice);
+  let timeChanged = false;
   if (editing){
     const changedTime = editing.date !== date || editing.time !== time || String(editing.remind) !== data.remind || editing.repeat !== data.repeat;
+    timeChanged = changedTime;
     Object.assign(editing, data);
     if (!data.voiceId){ delete editing.voiceId; delete editing.voiceDur; }
     if (changedTime) Object.keys(DB.fired).forEach(k => { if (k.startsWith(editing.id + "|")) delete DB.fired[k]; });
   } else {
-    DB.events.push(Object.assign({ id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2,7), created: Date.now() }, data));
+    DB.events.push(Object.assign({ id: newId, created: Date.now() }, data));
     wasNew = true;
   }
   markPast(editing || DB.events[DB.events.length-1]);
   const ok = save(true);
   state.sel = date; const p = parseYmd(date); state.y = p.y; state.m = p.m;
   closeForm(); if (state.tab !== "upcoming") state.tab = "month"; setTab(state.tab);
-  toast(ok ? (wasNew ? "Đã lưu sự kiện ✓" : "Đã cập nhật ✓") : "Đã lưu tạm (trình duyệt không cho lưu lâu dài – nhớ sao lưu)");
+  toast(!ok ? "Đã lưu tạm (trình duyệt không cho lưu lâu dài – nhớ sao lưu)"
+    : autoAdded ? "Đã lưu ✓ Bấm \"Thêm\" để iPhone tự reo khi tắt app"
+    : wasNew ? "Đã lưu sự kiện ✓"
+    : (timeChanged && Number(data.remind) >= 0 && DB.settings.autoIcs !== false) ? "Đã cập nhật ✓ Đổi giờ thì bấm \"Thêm vào Lịch iPhone\" lại nhé" : "Đã cập nhật ✓");
   saving = false;
   checkReminders();
 }
